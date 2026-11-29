@@ -5,14 +5,14 @@ plugins {
 }
 
 android {
+    android {
     namespace = "com.example.chickenroadobserver"
-    compileSdk = 35
-
+    compileSdk = 34
     defaultConfig {
         applicationId = "com.example.chickenroadobserver"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 2
-        versionName = "0.2"
+        targetSdk = 34
+        versionCode = 1
+        versionName = "1.0"
     }
 }
