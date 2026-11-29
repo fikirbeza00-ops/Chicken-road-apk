@@ -1,129 +1,155 @@
 
 package com.example.chickenroadobserver
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
-import android.view.Gravity
+import android.widget.Toast
 
 class MainActivity : Activity() {
 
     private lateinit var progressText: TextView
 
-    private var progress = 0.0f
+    private var progressValue = 0f
 
-    private val requestCapture = 4102
+    companion object {
+        private const val REQUEST_CAPTURE = 4102
+        private const val REQUEST_NOTIFICATION = 4103
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-
         super.onCreate(savedInstanceState)
 
+        requestNotificationPermission()
+
         val layout = LinearLayout(this).apply {
-
             orientation = LinearLayout.VERTICAL
-
             setPadding(32, 48, 32, 32)
-
             gravity = Gravity.CENTER_HORIZONTAL
         }
 
         val title = TextView(this).apply {
-
-            text = "Chicken Road Observer\nNext-lane scan only"
-
-            textSize = 22f
-
+            text = "Chicken Road Observer\nAndroid 15"
+            textSize = 23f
             gravity = Gravity.CENTER
         }
 
         progressText = TextView(this).apply {
-
-            textSize = 16f
-
-            text = "Progress setting: 0%"
+            textSize = 17f
+            text = "Progress: 0% - Strategy 1"
         }
 
         val seek = SeekBar(this).apply {
-
             max = 100
-
-            progress = 0
 
             setOnSeekBarChangeListener(
                 object : SeekBar.OnSeekBarChangeListener {
 
                     override fun onProgressChanged(
-                        sb: SeekBar?,
+                        bar: SeekBar?,
                         value: Int,
                         fromUser: Boolean
                     ) {
-
-                        progress = value / 100f
+                        progressValue = value / 100f
 
                         progressText.text =
-                            "Progress setting: $value% — " +
-                            if (progress < 0.5f)
+                            "Progress: $value% - " +
+                            if (value < 50)
                                 "Strategy 1"
                             else
-                                "Strategy 2 (red only)"
+                                "Strategy 2 (Red only)"
                     }
 
                     override fun onStartTrackingTouch(
-                        sb: SeekBar?
+                        bar: SeekBar?
                     ) {}
 
                     override fun onStopTrackingTouch(
-                        sb: SeekBar?
+                        bar: SeekBar?
                     ) {}
                 }
             )
         }
 
-        val start = Button(this).apply {
-
-            text = "Start screen observation"
+        val startButton = Button(this).apply {
+            text = "START SCREEN OBSERVATION"
 
             setOnClickListener {
-
-                val mgr = getSystemService(
-                    Context.MEDIA_PROJECTION_SERVICE
-                ) as MediaProjectionManager
-
-                startActivityForResult(
-                    mgr.createScreenCaptureIntent(),
-                    requestCapture
-                )
+                requestScreenCapture()
             }
         }
 
-        val note = TextView(this).apply {
-
+        val info = TextView(this).apply {
             text = """
                 
-                Only scans the configured next-lane region.
-                It does not tap, start rounds, or place bets.
-                Keep progress setting updated manually.
+                Screen observation prototype.
+                
+                1. Grant screen capture permission.
+                2. Open Chicken Road.
+                3. Observe the next lane.
+                
+                This version does not automatically tap
+                or play the game.
             """.trimIndent()
 
-            textSize = 14f
+            textSize = 15f
         }
 
         layout.addView(title)
         layout.addView(progressText)
         layout.addView(seek)
-        layout.addView(start)
-        layout.addView(note)
+        layout.addView(startButton)
+        layout.addView(info)
 
         setContentView(layout)
     }
 
-    @Deprecated("Deprecated by Android API")
+    private fun requestNotificationPermission() {
+
+        if (Build.VERSION.SDK_INT >= 33) {
+
+            if (
+                checkSelfPermission(
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+
+                requestPermissions(
+                    arrayOf(
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ),
+                    REQUEST_NOTIFICATION
+                )
+            }
+        }
+    }
+
+    private fun requestScreenCapture() {
+
+        val manager = getSystemService(
+            Context.MEDIA_PROJECTION_SERVICE
+        ) as MediaProjectionManager
+
+        val captureIntent =
+            manager.createScreenCaptureIntent()
+
+        startActivityForResult(
+            captureIntent,
+            REQUEST_CAPTURE
+        )
+    }
+
+    @Deprecated("Use Activity Result API")
     override fun onActivityResult(
         requestCode: Int,
         resultCode: Int,
@@ -136,13 +162,20 @@ class MainActivity : Activity() {
             data
         )
 
-        if (
-            requestCode == requestCapture &&
-            resultCode == RESULT_OK &&
-            data != null
-        ) {
+        if (requestCode == REQUEST_CAPTURE) {
 
-            val intent = Intent(
+            if (resultCode != RESULT_OK || data == null) {
+
+                Toast.makeText(
+                    this,
+                    "Screen capture permission denied",
+                    Toast.LENGTH_LONG
+                ).show()
+
+                return
+            }
+
+            val serviceIntent = Intent(
                 this,
                 CaptureService::class.java
             ).apply {
@@ -159,11 +192,21 @@ class MainActivity : Activity() {
 
                 putExtra(
                     CaptureService.EXTRA_PROGRESS,
-                    progress
+                    progressValue
                 )
             }
 
-            startForegroundService(intent)
+            if (Build.VERSION.SDK_INT >= 26) {
+                startForegroundService(serviceIntent)
+            } else {
+                startService(serviceIntent)
+            }
+
+            Toast.makeText(
+                this,
+                "Screen observation started",
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 }
