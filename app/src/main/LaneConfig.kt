@@ -17,8 +17,9 @@ data class Roi(
 
 object LaneConfig {
 
-    // Initial estimate of the next lane.
-    // Must be calibrated on the actual game screen.
+    // Initial next-lane estimate.
+    // Calibrate this using the actual game screen.
+
     val nextLane = Roi(
         left = 0.34f,
         top = 0.24f,
@@ -29,5 +30,6 @@ object LaneConfig {
     const val SWITCH_AT_PROGRESS = 0.50f
 
     const val STRATEGY1_TARGET_MS = 35L
+
     const val STRATEGY2_TARGET_MS = 30L
 }
