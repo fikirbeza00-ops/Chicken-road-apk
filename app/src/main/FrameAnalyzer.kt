@@ -71,7 +71,6 @@ class FrameAnalyzer {
 
                 sampled++
 
-                // Red vehicle color candidate
                 if (
                     r > 115 &&
                     r > g * 1.35 &&
@@ -117,14 +116,9 @@ class FrameAnalyzer {
         val elapsed =
             (System.nanoTime() - started) / 1_000_000L
 
-        val label = when (phase) {
-
-            Phase.STRATEGY_1_ANY_CANDIDATE ->
-                "Strategy 1: next-lane visual candidate"
-
-            Phase.STRATEGY_2_RED_ONLY ->
-                "Strategy 2: red-pixel candidate in next lane"
-        }
+        val message =
+            if (found) "Candidate detected"
+            else "No candidate detected"
 
         return Detection(
             phase = phase,
@@ -134,10 +128,7 @@ class FrameAnalyzer {
                 phase == Phase.STRATEGY_2_RED_ONLY
             ) redRatio else colorRatio,
             processingMs = elapsed,
-            message = if (found)
-                "$label detected — inspect manually"
-            else
-                "$label not detected"
+            message = message
         )
     }
 }
